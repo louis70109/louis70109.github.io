@@ -1,4 +1,5 @@
 import {
+  access,
   cp,
   mkdir,
   readFile,
@@ -12,6 +13,8 @@ import { fileURLToPath } from 'node:url';
 import less from 'less';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
+
+import { createQrMatrix, qrPng, qrSvg } from './qr.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = path.join(ROOT, 'source');
@@ -136,8 +139,20 @@ function analytics() {
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');</script>`;
 }
 
-export function renderLayout({ title, content, description = 'You are what you do.', canonical = '/' }) {
+// `bare` drops the blog header/footer so a page (the business card) can own the whole screen.
+// `head` is extra markup for <head>, e.g. Open Graph tags.
+export function renderLayout({ title, content, description = 'You are what you do.', canonical = '/', bare = false, head = '' }) {
   const pageTitle = title === SITE_TITLE ? SITE_TITLE : `${escapeHtml(title)} | ${SITE_TITLE}`;
+  const header = bare ? '' : `
+  <header class="site-header">
+    <a class="brand" href="/">${SITE_TITLE}<small>You are what you do.</small></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">選單</button>
+    <nav id="site-nav" aria-label="主要導覽">
+      <a href="/">首頁</a><a href="/archives/">歸檔</a><a href="/tags/">標籤</a><a href="/categories/">分類</a><a href="/search/">搜尋</a><a href="/about/">關於</a><a href="/card/">名片</a>
+    </nav>
+  </header>`;
+  const footer = bare ? '' : `
+  <footer>© ${new Date().getFullYear()} NiJia Lin</footer>`;
   return `<!doctype html>
 <html lang="zh-Hant">
 <head>
@@ -147,23 +162,100 @@ export function renderLayout({ title, content, description = 'You are what you d
   <title>${pageTitle}</title>
   <link rel="canonical" href="${SITE_URL}${canonical}">
   <link rel="icon" href="/images/favicon-32x32-next.png">
-  <link rel="stylesheet" href="/assets/main.css">
+  <link rel="stylesheet" href="/assets/main.css">${head ? `\n  ${head}` : ''}
   ${analytics()}
 </head>
-<body>
-  <a class="skip-link" href="#content">跳到主要內容</a>
-  <header class="site-header">
-    <a class="brand" href="/">${SITE_TITLE}<small>You are what you do.</small></a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">選單</button>
-    <nav id="site-nav" aria-label="主要導覽">
-      <a href="/">首頁</a><a href="/archives/">歸檔</a><a href="/tags/">標籤</a><a href="/categories/">分類</a><a href="/search/">搜尋</a><a href="/about/">關於</a>
-    </nav>
-  </header>
-  <main id="content" class="content">${content}</main>
-  <footer>© ${new Date().getFullYear()} NiJia Lin</footer>
+<body${bare ? ' class="bare"' : ''}>
+  <a class="skip-link" href="#content">跳到主要內容</a>${header}
+  <main id="content" class="content">${content}</main>${footer}
   <script src="/assets/main.js" defer></script>
 </body>
 </html>`;
+}
+
+function safeUrl(url = '') {
+  const value = String(url).trim();
+  return /^(https?:\/\/|\/(?!\/))/.test(value) ? value : '#';
+}
+
+export function lineAddFriendUrl(lineId) {
+  return `https://line.me/ti/p/~${encodeURIComponent(lineId)}`;
+}
+
+export function cardDescription(attributes) {
+  const contact = attributes.line_id ? `LINE ID：${attributes.line_id}` : '';
+  return [`${attributes.role} @ ${attributes.company}`, contact].filter(Boolean).join('。');
+}
+
+export function renderCardHead(attributes, description) {
+  return [
+    ['og:type', 'profile'],
+    ['og:title', `${attributes.name}｜${attributes.role} @ ${attributes.company}`],
+    ['og:description', description],
+    ['og:url', `${SITE_URL}/card/`]
+  ].map(([property, content]) =>
+    `<meta property="${property}" content="${escapeHtml(content)}">`
+  ).join('\n  ');
+}
+
+const CARD_URL = `${SITE_URL}/card/`;
+const CARD_QR_PNG = '/card/qr.png';
+
+// `qr` in the card front matter: empty = generate one, a path = the owner's own image, false = none.
+export function cardUsesGeneratedQr(attributes) {
+  return !attributes.qr && attributes.qr !== false;
+}
+
+// What the generated QR code opens: the card page, unless `qr_url` points elsewhere.
+export function cardQrTarget(attributes) {
+  const value = String(attributes.qr_url ?? '').trim();
+  return /^https?:\/\//.test(value) ? value : CARD_URL;
+}
+
+export function renderCardQrPng(attributes) {
+  return qrPng(createQrMatrix(cardQrTarget(attributes)));
+}
+
+// A deliberately small card: name, title, contact and a QR code that opens the card page.
+export function renderCard(attributes) {
+  for (const key of ['name', 'role', 'company']) {
+    if (!attributes[key]) throw new Error(`card requires ${key} front matter`);
+  }
+
+  const lineId = attributes.line_id ? String(attributes.line_id) : '';
+  const contact = lineId ? `
+      <div class="card__contact">
+        <p class="card__line-id"><span>LINE ID</span><code>${escapeHtml(lineId)}</code></p>
+        <div class="card__actions">
+          <a class="card-btn card-btn--line" href="${escapeHtml(lineAddFriendUrl(lineId))}" target="_blank" rel="noopener">加 LINE 好友</a>
+          <button class="card-btn card-btn--ghost" type="button" data-copy="${escapeHtml(lineId)}" data-copied="已複製 ✓">複製 LINE ID</button>
+        </div>
+      </div>` : '';
+
+  let qr = '';
+  if (attributes.qr !== false) {
+    const own = attributes.qr ? safeUrl(attributes.qr) : '';
+    const label = `${attributes.name} 的名片 QR Code`;
+    const picture = own
+      ? `<img src="${escapeHtml(own)}" alt="${escapeHtml(label)}" decoding="async">`
+      : qrSvg(createQrMatrix(cardQrTarget(attributes)), { label });
+    qr = `
+    <figure class="card__qr">
+      ${picture}
+      <figcaption>掃描 QR Code<a class="card__qr-save" href="${escapeHtml(own || CARD_QR_PNG)}" download>下載圖片</a></figcaption>
+    </figure>`;
+  }
+
+  return `<nav class="card-top" aria-label="名片導覽">
+    <a href="/">← ${SITE_TITLE}</a><a href="/about/">關於我 →</a>
+  </nav>
+  <article class="card${qr ? ' card--qr' : ''}" aria-labelledby="card-name">
+    <div class="card__info">
+      <p class="card__company">${escapeHtml(attributes.company)}</p>
+      <h1 id="card-name">${escapeHtml(attributes.name)}</h1>
+      <p class="card__role">${escapeHtml(attributes.role)}</p>${contact}
+    </div>${qr}
+  </article>`;
 }
 
 async function writePage(url, html) {
@@ -318,6 +410,27 @@ async function build() {
     }));
   }
 
+  const card = parseDocument(await readFile(path.join(SOURCE, 'card', 'index.md'), 'utf8'));
+  const cardDesc = cardDescription(card.attributes);
+  const qr = card.attributes.qr;
+  if (qr && qr.startsWith('/')) {
+    // Fail the build rather than publish a card with a broken QR image.
+    await access(path.join(SOURCE, qr)).catch(() => {
+      throw new Error(`card qr image not found: source${qr} (put the file in source/uploads/ or clear \`qr\` in source/card/index.md)`);
+    });
+  }
+  await writePage('/card/', renderLayout({
+    title: card.attributes.title ?? `${card.attributes.name} 名片`,
+    canonical: '/card/',
+    description: cardDesc,
+    head: renderCardHead(card.attributes, cardDesc),
+    bare: true,
+    content: renderCard(card.attributes)
+  }));
+  if (cardUsesGeneratedQr(card.attributes)) {
+    await writeFile(path.join(OUTPUT, 'card', 'qr.png'), renderCardQrPng(card.attributes));
+  }
+
   await copyStaticAssets();
   await mkdir(path.join(OUTPUT, 'assets'), { recursive: true });
   const styles = await less.render(await readFile(path.join(ROOT, 'assets', 'main.less'), 'utf8'), { compress: true });
@@ -326,7 +439,7 @@ async function build() {
   await writeFile(path.join(OUTPUT, 'search.json'), JSON.stringify(createSearchIndex(posts)));
 
   const sitemap = posts.map(post => `${SITE_URL}${encodeURI(post.url)}`)
-    .concat(['/','/archives/','/tags/','/categories/','/search/','/about/'].map(url => `${SITE_URL}${url}`));
+    .concat(['/','/archives/','/tags/','/categories/','/search/','/about/','/card/'].map(url => `${SITE_URL}${url}`));
   await writeFile(path.join(OUTPUT, 'sitemap.txt'), `${sitemap.join('\n')}\n`);
   console.log(`Built ${posts.length} posts into public/`);
 }

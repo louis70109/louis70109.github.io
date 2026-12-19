@@ -145,3 +145,35 @@ button?.addEventListener('click', () => {
     setStatus('');
   }
 }());
+
+// Business card: copy the LINE ID
+document.querySelectorAll('[data-copy]').forEach(function (btn) {
+  const label = btn.textContent;
+  let timer;
+
+  function done() {
+    btn.textContent = btn.dataset.copied || label;
+    clearTimeout(timer);
+    timer = setTimeout(function () { btn.textContent = label; }, 1800);
+  }
+
+  function legacyCopy(text) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:-999px;opacity:0';
+    document.body.appendChild(area);
+    area.select();
+    try { if (document.execCommand('copy')) done(); } catch (e) { /* the ID stays selectable on the page */ }
+    document.body.removeChild(area);
+  }
+
+  btn.addEventListener('click', function () {
+    const text = btn.dataset.copy;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text); });
+    } else {
+      legacyCopy(text);
+    }
+  });
+});

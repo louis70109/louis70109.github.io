@@ -67,6 +67,17 @@ npm run p '<slug>'
 - 若同名已發布文章存在，指令不會覆寫，會直接失敗
 - `npm run publish '<slug>'` 也可使用，效果相同
 
+## 名片頁
+
+`/card/` 是一張簡潔的名片（名字、職稱、聯絡資訊與 QR Code），資料都在 `source/card/index.md` 的 front matter：
+
+- `name`、`role`、`company`：名字、職稱、公司
+- `line_id`：LINE ID，會產生「加 LINE 好友」連結與複製按鈕
+- QR Code 在建置時自動產生，預設內容是名片頁網址 `https://nijialin.com/card/`，名片上的「下載圖片」可存成 PNG（`/card/qr.png`）
+  - `qr_url`：讓 QR 改指向別的網址（例如 LINE 加好友連結）
+  - `qr`：改用自己準備的圖，填路徑（檔案放在 `source/uploads/`），例如 `/uploads/qr.png`
+  - `qr: false`：不顯示 QR Code
+
 ## 測試
 
 ```bash

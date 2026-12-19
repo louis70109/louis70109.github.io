@@ -5,15 +5,28 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  cardDescription,
+  cardQrTarget,
+  cardUsesGeneratedQr,
   copyStaticAssets,
   createSearchIndex,
   createPost,
+  lineAddFriendUrl,
+  renderCard,
   renderLayout,
   renderHomeSearch,
+  renderCardHead,
   renderMarkdown,
   summarizeMarkdown,
   taxonomySlug
 } from '../scripts/site.mjs';
+
+const cardAttributes = {
+  name: 'NiJia Lin',
+  role: 'Senior Engineer',
+  company: 'LINE TAIWAN LIMITED',
+  line_id: 'linsanity56'
+};
 
 test('createPost parses front matter and preserves the published filename route', () => {
   const post = createPost('Python-operator.md', `---
@@ -132,4 +145,88 @@ test('copyStaticAssets preserves nested image and upload paths', async () => {
   assert.equal(await readFile(path.join(output, 'images', 'nested', 'photo.jpg'), 'utf8'), 'image');
   assert.equal(await readFile(path.join(output, 'uploads', 'avatar.jpg'), 'utf8'), 'avatar');
   assert.equal(await readFile(path.join(output, 'CNAME'), 'utf8'), 'nijialin.com\n');
+});
+
+test('renderCard is just name, title, contact and a QR code', () => {
+  const html = renderCard(cardAttributes);
+
+  assert.match(html, /<h1 id="card-name">NiJia Lin<\/h1>/);
+  assert.match(html, /Senior Engineer/);
+  assert.match(html, /LINE TAIWAN LIMITED/);
+  assert.match(html, /<code>linsanity56<\/code>/);
+  assert.doesNotMatch(html, /<img|自我介紹/);
+});
+
+test('renderCard links LINE contact and offers a copy button', () => {
+  const html = renderCard(cardAttributes);
+
+  assert.equal(lineAddFriendUrl('linsanity56'), 'https://line.me/ti/p/~linsanity56');
+  assert.match(html, /href="https:\/\/line\.me\/ti\/p\/~linsanity56"/);
+  assert.match(html, /data-copy="linsanity56"/);
+  assert.doesNotMatch(renderCard({ ...cardAttributes, line_id: undefined }), /line\.me|data-copy/);
+});
+
+test('renderCard generates an inline QR code with a PNG download by default', () => {
+  const html = renderCard(cardAttributes);
+
+  assert.match(html, /class="card card--qr"/);
+  assert.match(html, /<svg [^>]*role="img" aria-label="NiJia Lin 的名片 QR Code"/);
+  assert.match(html, /<path d="M/);
+  assert.match(html, /href="\/card\/qr\.png" download/);
+  assert.equal(cardUsesGeneratedQr(cardAttributes), true);
+});
+
+test('renderCard uses the owner\'s own QR image when `qr` is a path', () => {
+  const html = renderCard({ ...cardAttributes, qr: '/uploads/qr.png' });
+
+  assert.match(html, /<img src="\/uploads\/qr\.png" alt="NiJia Lin 的名片 QR Code"/);
+  assert.match(html, /href="\/uploads\/qr\.png" download/);
+  assert.doesNotMatch(html, /<svg/);
+  assert.equal(cardUsesGeneratedQr({ ...cardAttributes, qr: '/uploads/qr.png' }), false);
+});
+
+test('renderCard hides the QR code when `qr` is false', () => {
+  const html = renderCard({ ...cardAttributes, qr: false });
+
+  assert.doesNotMatch(html, /card__qr|card--qr|<svg/);
+  assert.equal(cardUsesGeneratedQr({ ...cardAttributes, qr: false }), false);
+});
+
+test('cardQrTarget defaults to the card page and accepts an http(s) override', () => {
+  assert.equal(cardQrTarget(cardAttributes), 'https://nijialin.com/card/');
+  assert.equal(cardQrTarget({ qr_url: 'https://line.me/ti/p/~linsanity56' }), 'https://line.me/ti/p/~linsanity56');
+  assert.equal(cardQrTarget({ qr_url: 'javascript:alert(1)' }), 'https://nijialin.com/card/');
+});
+
+test('renderCard escapes content and refuses unsafe image schemes', () => {
+  const html = renderCard({ ...cardAttributes, name: '<b>Nijia</b> & co', qr: 'javascript:alert(1)' });
+
+  assert.match(html, /&lt;b&gt;Nijia&lt;\/b&gt; &amp; co/);
+  assert.doesNotMatch(html, /javascript:/);
+});
+
+test('renderCard requires name, role and company', () => {
+  assert.throws(() => renderCard({ ...cardAttributes, company: '' }), /company/);
+});
+
+test('card description and head tags carry role, company and LINE ID without an image', () => {
+  const description = cardDescription(cardAttributes);
+  const head = renderCardHead(cardAttributes, description);
+
+  assert.equal(description, 'Senior Engineer @ LINE TAIWAN LIMITED。LINE ID：linsanity56');
+  assert.match(head, /og:title" content="NiJia Lin｜Senior Engineer @ LINE TAIWAN LIMITED"/);
+  assert.match(head, /og:url" content="https:\/\/nijialin\.com\/card\/"/);
+  assert.doesNotMatch(head, /og:image/);
+});
+
+test('renderLayout bare mode drops blog chrome but keeps analytics and extra head tags', () => {
+  const bare = renderLayout({ title: '名片', content: '<p>x</p>', bare: true, head: '<meta property="og:type" content="profile">' });
+  const full = renderLayout({ title: '名片', content: '<p>x</p>' });
+
+  assert.doesNotMatch(bare, /site-header|<footer>/);
+  assert.match(bare, /<body class="bare">/);
+  assert.match(bare, /og:type/);
+  assert.match(bare, /G-FYYPR3Z2K3/);
+  assert.match(full, /site-header/);
+  assert.match(full, /href="\/card\/">名片/);
 });
