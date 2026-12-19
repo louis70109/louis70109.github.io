@@ -10,10 +10,12 @@ date: 2019-10-16 11:28:36
 
 # Experience
 
-- **LINE Taiwan**（2020/07 ～ 現在）— Senior Engineer；曾任 Technology Evangelist
-- Hyena Inc.（2019/06 ～ 2020/04）
-- 慶宇行銷有限公司（2018/05 ～ 2019/05）
-- 宜興資訊有限公司（2017/09 ～ 2018/05）
+- **LINE Taiwan Limited**
+  - Senior Software Engineer（2025/04 ～ 現在）
+  - Technical Evangelist（2020/07 ～ 2025/04）— 以 TPM 角色推出 Gen Z 專案 Uzip Us、陪伴 150+ 位實習生成長、10+ 場大型研討會贊助（COSCUP、SITCON、JCConf）
+- Hyena Inc. — Back End Developer（2019/06 ～ 2020/04）
+- 慶宇行銷有限公司 — Full Stack Engineer（2018/05 ～ 2019/06）
+- 宜興資訊有限公司 — Full Stack Engineer（2017/09 ～ 2018/06）
 
 # Highlights
 
