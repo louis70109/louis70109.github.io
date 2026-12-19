@@ -73,7 +73,7 @@ npm run p '<slug>'
 
 - `name`、`role`、`company`：名字、職稱、公司
 - `line_id`：LINE ID，會產生「加 LINE 好友」連結與複製按鈕
-- QR Code 在建置時自動產生，預設內容是名片頁網址 `https://nijialin.com/card/`，名片上的「下載圖片」可存成 PNG（`/card/qr.png`）
+- QR Code 在建置時自動產生，預設內容是名片頁網址 `https://nijialin.com/card/`，點一下名片上的 QR Code 圖片就會下載成 PNG（`/card/qr.png`）
   - `qr_url`：讓 QR 改指向別的網址（例如 LINE 加好友連結）
   - `qr`：改用自己準備的圖，填路徑（檔案放在 `source/uploads/`），例如 `/uploads/qr.png`
   - `qr: false`：不顯示 QR Code
