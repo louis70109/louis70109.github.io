@@ -221,6 +221,32 @@ export function renderCardQrPng(attributes) {
   return qrPng(createQrMatrix(cardQrTarget(attributes)));
 }
 
+const SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
+// Speech bubble with a plus: "add friend". Drawn here rather than using a brand logo.
+const ICON_LINE_ADD = `<svg ${SVG_ATTRS}><path d="M12 4c-4.4 0-8 3-8 6.8 0 2.2 1.2 4.1 3.1 5.4L6.5 20l3.7-2.2c.6.1 1.2.2 1.8.2 4.4 0 8-3 8-6.8S16.4 4 12 4z"/><path d="M12 8.4v4.8M9.6 10.8h4.8"/></svg>`;
+const ICON_COPY = `<svg class="card-icon__copy" ${SVG_ATTRS}><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const ICON_CHECK = `<svg class="card-icon__done" ${SVG_ATTRS}><path d="M20 6 9 17l-5-5"/></svg>`;
+
+// Icon-only controls: the name lives in aria-label/title, nothing is printed on the card.
+function iconLink({ href, label, icon, variant }) {
+  return `<a class="card-icon card-icon--${variant}" href="${escapeHtml(href)}" target="_blank" rel="noopener" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon}</a>`;
+}
+
+function iconCopyButton({ text, label }) {
+  return `<button class="card-icon card-icon--ghost" type="button" data-copy="${escapeHtml(text)}" data-copied="已複製" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${ICON_COPY}${ICON_CHECK}</button>`;
+}
+
+// One line of contact info: label, value, and small icon actions on the far right.
+// More platforms later means one more contactRow() in renderCard.
+function contactRow({ label, value, actions }) {
+  return `
+          <li class="card__row">
+            <span class="card__row-label">${escapeHtml(label)}</span>
+            <code class="card__row-value">${escapeHtml(value)}</code>
+            <span class="card__row-actions">${actions.join('')}</span>
+          </li>`;
+}
+
 // A deliberately small card: name, title, contact and a QR code that opens the card page.
 export function renderCard(attributes) {
   for (const key of ['name', 'role', 'company']) {
@@ -228,13 +254,22 @@ export function renderCard(attributes) {
   }
 
   const lineId = attributes.line_id ? String(attributes.line_id) : '';
-  const contact = lineId ? `
+  const rows = [];
+  if (lineId) {
+    rows.push(contactRow({
+      label: 'LINE ID',
+      value: lineId,
+      actions: [
+        iconLink({ href: lineAddFriendUrl(lineId), label: '加 LINE 好友', icon: ICON_LINE_ADD, variant: 'line' }),
+        iconCopyButton({ text: lineId, label: '複製 LINE ID' })
+      ]
+    }));
+  }
+  const contact = rows.length ? `
       <div class="card__contact">
-        <p class="card__line-id"><span>LINE ID</span><code>${escapeHtml(lineId)}</code></p>
-        <div class="card__actions">
-          <a class="card-btn card-btn--line" href="${escapeHtml(lineAddFriendUrl(lineId))}" target="_blank" rel="noopener">加 LINE 好友</a>
-          <button class="card-btn card-btn--ghost" type="button" data-copy="${escapeHtml(lineId)}" data-copied="已複製 ✓">複製 LINE ID</button>
-        </div>
+        <ul class="card__rows" aria-label="聯絡方式">${rows.join('')}
+        </ul>
+        <p class="card__sr" role="status" aria-live="polite" data-copy-status></p>
       </div>` : '';
 
   let qr = '';

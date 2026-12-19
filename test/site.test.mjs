@@ -154,7 +154,7 @@ test('renderCard is just name, title, contact and a QR code', () => {
   assert.match(html, /<h1 id="card-name">NiJia Lin<\/h1>/);
   assert.match(html, /Senior Engineer/);
   assert.match(html, /LINE TAIWAN LIMITED/);
-  assert.match(html, /<code>linsanity56<\/code>/);
+  assert.match(html, /<code class="card__row-value">linsanity56<\/code>/);
   assert.doesNotMatch(html, /<img|自我介紹/);
 });
 
@@ -175,6 +175,22 @@ test('renderCard lays out a paper face, a decorative monogram and the QR side pa
   assert.ok(html.indexOf('card__main') < html.indexOf('card__qr'), 'face comes before the QR panel');
   assert.doesNotMatch(renderCard({ ...cardAttributes, qr: false }), /card__qr/);
   assert.match(renderCard({ ...cardAttributes, qr: false }), /card__mark/);
+});
+
+test('renderCard puts small icon actions at the end of the LINE ID row', () => {
+  const html = renderCard(cardAttributes);
+  const row = html.match(/<li class="card__row">([\s\S]*?)<\/li>/)[1];
+
+  assert.match(html, /<ul class="card__rows" aria-label="聯絡方式">/);
+  assert.ok(row.indexOf('card__row-label') < row.indexOf('card__row-value'));
+  assert.ok(row.indexOf('card__row-value') < row.indexOf('card__row-actions'), 'icons come after the value');
+
+  const actions = row.match(/<span class="card__row-actions">([\s\S]*)<\/span>/)[1];
+  assert.match(actions, /<a class="card-icon card-icon--line"[^>]*aria-label="加 LINE 好友"/);
+  assert.match(actions, /<button class="card-icon card-icon--ghost"[^>]*aria-label="複製 LINE ID"/);
+  assert.equal(actions.replace(/<[^>]*>/g, '').trim(), '', 'icon buttons print no text');
+  assert.equal((actions.match(/<svg/g) ?? []).length, 3, 'line icon, copy icon and copied check mark');
+  assert.match(html, /role="status" aria-live="polite" data-copy-status/);
 });
 
 test('renderCard links LINE contact and offers a copy button', () => {
@@ -202,14 +218,14 @@ test('renderCard uses the owner\'s own QR image when `qr` is a path', () => {
 
   assert.match(html, /<img src="\/uploads\/qr\.png" alt="NiJia Lin 的名片 QR Code"/);
   assert.match(html, /href="\/uploads\/qr\.png" download/);
-  assert.doesNotMatch(html, /<svg/);
+  assert.doesNotMatch(html, /<a class="card__qr-link"[^>]*><svg/, 'no generated QR when an own image is used');
   assert.equal(cardUsesGeneratedQr({ ...cardAttributes, qr: '/uploads/qr.png' }), false);
 });
 
 test('renderCard hides the QR code when `qr` is false', () => {
   const html = renderCard({ ...cardAttributes, qr: false });
 
-  assert.doesNotMatch(html, /card__qr|card--qr|<svg/);
+  assert.doesNotMatch(html, /card__qr|card--qr/);
   assert.equal(cardUsesGeneratedQr({ ...cardAttributes, qr: false }), false);
 });
 
