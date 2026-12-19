@@ -146,15 +146,19 @@ button?.addEventListener('click', () => {
   }
 }());
 
-// Business card: copy the LINE ID
+// Business card: copy buttons (icon-only: the icon turns into a check mark for a moment)
 document.querySelectorAll('[data-copy]').forEach(function (btn) {
-  const label = btn.textContent;
+  const status = document.querySelector('[data-copy-status]');
   let timer;
 
   function done() {
-    btn.textContent = btn.dataset.copied || label;
+    btn.classList.add('is-copied');
+    if (status) status.textContent = btn.dataset.copied || '';
     clearTimeout(timer);
-    timer = setTimeout(function () { btn.textContent = label; }, 1800);
+    timer = setTimeout(function () {
+      btn.classList.remove('is-copied');
+      if (status) status.textContent = '';
+    }, 1800);
   }
 
   function legacyCopy(text) {

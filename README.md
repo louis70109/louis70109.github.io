@@ -72,7 +72,9 @@ npm run p '<slug>'
 `/card/` 是一張簡潔的名片（名字、職稱、聯絡資訊與 QR Code），資料都在 `source/card/index.md` 的 front matter：
 
 - `name`、`role`、`company`：名字、職稱、公司
-- `line_id`：LINE ID，會產生「加 LINE 好友」連結與複製按鈕
+- `location`：所在地（例如 `Taipei`），職稱下面會多一行小座標圖示加地名，不填就不顯示
+- `line_id`：LINE ID，會產生「加 LINE 好友」連結與複製按鈕（名片上只顯示按鈕，不印出 ID）
+- `linkedin`：LinkedIn 個人檔案網址，會多一列「開啟」與「複製連結」圖示，同樣不印出網址（分享連結後面的追蹤參數 `?utm_...` 會自動去掉）
 - QR Code 在建置時自動產生，預設內容是名片頁網址 `https://nijialin.com/card/`，點一下名片上的 QR Code 圖片就會下載成 PNG（`/card/qr.png`）
   - `qr_url`：讓 QR 改指向別的網址（例如 LINE 加好友連結）
   - `qr`：改用自己準備的圖，填路徑（檔案放在 `source/uploads/`），例如 `/uploads/qr.png`

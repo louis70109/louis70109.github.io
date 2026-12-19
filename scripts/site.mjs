@@ -221,20 +221,89 @@ export function renderCardQrPng(attributes) {
   return qrPng(createQrMatrix(cardQrTarget(attributes)));
 }
 
+const SVG_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
+// Speech bubble with a plus: "add friend". Drawn here rather than using a brand logo.
+const ICON_LINE_ADD = `<svg ${SVG_ATTRS}><path d="M12 4c-4.4 0-8 3-8 6.8 0 2.2 1.2 4.1 3.1 5.4L6.5 20l3.7-2.2c.6.1 1.2.2 1.8.2 4.4 0 8-3 8-6.8S16.4 4 12 4z"/><path d="M12 8.4v4.8M9.6 10.8h4.8"/></svg>`;
+const ICON_COPY = `<svg class="card-icon__copy" ${SVG_ATTRS}><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const ICON_CHECK = `<svg class="card-icon__done" ${SVG_ATTRS}><path d="M20 6 9 17l-5-5"/></svg>`;
+
+// Arrow leaving a box: "open the profile". Generic on purpose, not a brand logo.
+const ICON_OPEN = `<svg ${SVG_ATTRS}><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>`;
+
+// Profile links are shared with tracking parameters (?utm_source=...); keep only the profile itself.
+const ICON_PIN = `<svg ${SVG_ATTRS}><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>`;
+export function cleanLinkedinUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value).trim());
+  } catch {
+    throw new Error(`card linkedin must be a full https URL, got: ${value}`);
+  }
+  if (url.protocol !== 'https:' || !/(^|\.)linkedin\.com$/.test(url.hostname)) {
+    throw new Error(`card linkedin must be an https://...linkedin.com/ URL, got: ${value}`);
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+}
+
+// Icon-only controls: the name lives in aria-label/title, nothing is printed on the card.
+function iconLink({ href, label, icon, variant }) {
+  return `<a class="card-icon card-icon--${variant}" href="${escapeHtml(href)}" target="_blank" rel="noopener" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon}</a>`;
+}
+
+function iconCopyButton({ text, label }) {
+  return `<button class="card-icon card-icon--ghost" type="button" data-copy="${escapeHtml(text)}" data-copied="已複製" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${ICON_COPY}${ICON_CHECK}</button>`;
+}
+
+// One line of contact info: label, value, and small icon actions on the far right.
+// More platforms later means one more contactRow() in renderCard.
+// One platform per row: its name on the left, icon buttons at the far right. The ID/URL itself is not
+// printed (the copy button still copies it); it lives in the link and the button's data-copy.
+function contactRow({ label, actions }) {
+  return `
+          <li class="card__row">
+            <span class="card__row-label">${escapeHtml(label)}</span>
+            <span class="card__row-actions">${actions.join('')}</span>
+          </li>`;
+}
+
 // A deliberately small card: name, title, contact and a QR code that opens the card page.
 export function renderCard(attributes) {
   for (const key of ['name', 'role', 'company']) {
     if (!attributes[key]) throw new Error(`card requires ${key} front matter`);
   }
 
+  const place = attributes.location ? String(attributes.location).trim() : '';
+  const location = place
+    ? `
+        <p class="card__location">${ICON_PIN}<span>${escapeHtml(place)}</span></p>`
+    : '';
+
   const lineId = attributes.line_id ? String(attributes.line_id) : '';
-  const contact = lineId ? `
+  const rows = [];
+  if (lineId) {
+    rows.push(contactRow({
+      label: 'LINE',
+      actions: [
+        iconLink({ href: lineAddFriendUrl(lineId), label: '加 LINE 好友', icon: ICON_LINE_ADD, variant: 'line' }),
+        iconCopyButton({ text: lineId, label: '複製 LINE ID' })
+      ]
+    }));
+  }
+  if (attributes.linkedin) {
+    const url = cleanLinkedinUrl(attributes.linkedin);
+    rows.push(contactRow({
+      label: 'LINKEDIN',
+      actions: [
+        iconLink({ href: url, label: '開啟 LinkedIn 個人檔案', icon: ICON_OPEN, variant: 'linkedin' }),
+        iconCopyButton({ text: url, label: '複製 LinkedIn 連結' })
+      ]
+    }));
+  }
+  const contact = rows.length ? `
       <div class="card__contact">
-        <p class="card__line-id"><span>LINE ID</span><code>${escapeHtml(lineId)}</code></p>
-        <div class="card__actions">
-          <a class="card-btn card-btn--line" href="${escapeHtml(lineAddFriendUrl(lineId))}" target="_blank" rel="noopener">加 LINE 好友</a>
-          <button class="card-btn card-btn--ghost" type="button" data-copy="${escapeHtml(lineId)}" data-copied="已複製 ✓">複製 LINE ID</button>
-        </div>
+        <ul class="card__rows" aria-label="聯絡方式">${rows.join('')}
+        </ul>
+        <p class="card__sr" role="status" aria-live="polite" data-copy-status></p>
       </div>` : '';
 
   let qr = '';
@@ -260,7 +329,7 @@ export function renderCard(attributes) {
       <p class="card__company">${escapeHtml(attributes.company)}</p>
       <div class="card__name">
         <h1 id="card-name">${escapeHtml(attributes.name)}</h1>
-        <p class="card__role">${escapeHtml(attributes.role)}</p>
+        <p class="card__role">${escapeHtml(attributes.role)}</p>${location}
       </div>${contact}
     </div>${qr}
   </article>`;
