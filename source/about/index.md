@@ -7,6 +7,7 @@ date: 2019-10-16 11:28:36
 
 - [Chatbot Developer Taiwan](https://www.facebook.com/groups/chatbot.tw/) 共同發起人
 - 德水園身障教養院志工（2016 起）
+- 履歷：[English](/uploads/resume/Nijia-Lin-Resume-EN.pdf)｜[繁體中文](/uploads/resume/Nijia-Lin-Resume-zh-TW.pdf)
 
 # Experience
 
