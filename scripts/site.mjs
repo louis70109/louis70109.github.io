@@ -212,6 +212,11 @@ export function cardQrTarget(attributes) {
   return /^https?:\/\//.test(value) ? value : CARD_URL;
 }
 
+// Up to two initials for the decorative watermark: "NiJia Lin" -> "NL".
+export function cardInitials(name) {
+  return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(word => [...word][0].toUpperCase()).join('');
+}
+
 export function renderCardQrPng(attributes) {
   return qrPng(createQrMatrix(cardQrTarget(attributes)));
 }
@@ -250,10 +255,13 @@ export function renderCard(attributes) {
     <a href="/">← ${SITE_TITLE}</a><a href="/about/">關於我 →</a>
   </nav>
   <article class="card${qr ? ' card--qr' : ''}" aria-labelledby="card-name">
-    <div class="card__info">
+    <div class="card__main">
+      <span class="card__mark" aria-hidden="true">${escapeHtml(cardInitials(attributes.name))}</span>
       <p class="card__company">${escapeHtml(attributes.company)}</p>
-      <h1 id="card-name">${escapeHtml(attributes.name)}</h1>
-      <p class="card__role">${escapeHtml(attributes.role)}</p>${contact}
+      <div class="card__name">
+        <h1 id="card-name">${escapeHtml(attributes.name)}</h1>
+        <p class="card__role">${escapeHtml(attributes.role)}</p>
+      </div>${contact}
     </div>${qr}
   </article>`;
 }

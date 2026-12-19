@@ -237,10 +237,16 @@ body > footer { max-width: 1120px; margin: auto; padding: 2rem; color: @muted; b
 }
 
 // Business card (/card/)
-@card-bg: #20252b;
+@card-ink: #20252b;
+@card-teal: #0b4f63;
+@card-paper: #fffefb;
+@card-muted: #5b646c;
 @line-green: #06c755;
 
-.bare .content { display: flex; flex-direction: column; width: min(760px, calc(100% - 2rem)); min-height: 100vh; padding-bottom: 3rem; }
+.bare {
+  background: radial-gradient(55% 45% at 50% 46%, fade(@accent, 11%), transparent 72%), @paper;
+}
+.bare .content { display: flex; flex-direction: column; width: min(780px, calc(100% - 2rem)); min-height: 100vh; padding-bottom: 3rem; }
 
 .card-top {
   justify-content: space-between;
@@ -248,43 +254,103 @@ body > footer { max-width: 1120px; margin: auto; padding: 2rem; color: @muted; b
   a { color: @muted; font-size: .85rem; &:hover { color: @accent; } }
 }
 
+// A landscape card (91 x 55 mm) lying on the page: paper face on the left, QR panel on the right.
 .card {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  align-items: center;
-  gap: 2rem;
-  width: min(100%, 480px); // compact when there is no QR code
-  margin: auto; // centres the card in the space below the top links
-  padding: 2.6rem 2.8rem;
-  color: #f4f2eb;
-  background: radial-gradient(120% 90% at 0% 0%, fade(@accent, 55%), transparent 60%), @card-bg;
-  border-radius: 16px;
-  box-shadow: 0 24px 48px -28px fade(@ink, 55%);
+  width: min(100%, 520px); // compact when there is no QR code
+  margin: auto;            // centres the card in the space below the top links
+  overflow: hidden;
+  color: @card-ink;
+  background: @card-paper;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px fade(#000, 10%), 0 22px 40px -22px fade(@ink, 50%), 0 50px 90px -50px fade(@accent, 60%);
 
-  &--qr { grid-template-columns: 1fr auto; width: 100%; }
+  &::before { // accent edge
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 1;
+    width: 6px;
+    background: linear-gradient(180deg, @accent, #8fd3e3);
+  }
 
-  &__company { margin: 0; color: #8fd3e3; font-size: .75rem; font-weight: 700; letter-spacing: .16em; }
-  &__info h1 { margin: .5rem 0 .2rem; color: #fff; font-size: clamp(2.2rem, 7vw, 3rem); line-height: 1.1; letter-spacing: -.02em; }
-  &__role { margin: 0; color: #c9ccc7; font-size: 1.05rem; }
+  &--qr { grid-template-columns: 1fr 16rem; width: 100%; aspect-ratio: 91 / 55; }
 
-  &__contact { margin-top: 2rem; }
+  &__main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.6rem;
+    padding: 2.4rem 2.2rem 2.4rem 3rem;
+    overflow: hidden;
+  }
+  &__mark { // big faint initials
+    position: absolute;
+    top: .4rem;
+    right: 2.6rem;
+    color: fade(@accent, 8%);
+    font-size: 8.5rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.06em;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &__company {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    margin: 0;
+    color: @accent;
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .16em;
+    &::before { content: ""; width: .5rem; height: .5rem; background: currentColor; transform: rotate(45deg); }
+  }
+  &__name { position: relative; }
+  &__name h1 { margin: 0; font-size: clamp(2.5rem, 6.4vw, 3.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; }
+  &__role { margin: .55rem 0 0; color: @card-muted; font-size: 1.1rem; font-weight: 500; }
+
+  &__contact { position: relative; padding-top: 1.3rem; border-top: 1px solid @line; }
   &__line-id {
-    margin: 0 0 .9rem;
-    color: #aeb4b6;
-    font-size: .85rem;
-    span { margin-right: .6rem; letter-spacing: .1em; }
-    code { color: #fff; font: 1.1rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; user-select: all; }
+    display: flex;
+    align-items: baseline;
+    gap: .75rem;
+    margin: 0 0 .85rem;
+    color: @card-muted;
+    font-size: .76rem;
+    letter-spacing: .12em;
+    code { color: @card-ink; font: 600 1.2rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0; user-select: all; }
   }
   &__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-  &__actions .card-btn { padding-inline: 1.3rem; }
+  &__actions .card-btn { padding-inline: 1.2rem; }
 
-  &__qr {
-    margin: 0;
+  &__qr { // dark side panel with a slanted left edge
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .7rem;
+    margin: 0 0 0 -2.2rem;
+    padding: 1.6rem 1.2rem 1.6rem 3.4rem;
+    color: #cfe6ec;
     text-align: center;
-    img, svg { display: block; width: 176px; height: auto; aspect-ratio: 1; margin: 0 auto; padding: .7rem; color: #000; background: #fff; border-radius: 12px; }
+    background:
+      repeating-linear-gradient(135deg, fade(#fff, 5%) 0 1px, transparent 1px 16px),
+      radial-gradient(90% 70% at 100% 0%, fade(#8fd3e3, 26%), transparent 60%),
+      linear-gradient(165deg, @card-teal, @card-ink 92%);
+    clip-path: polygon(2.2rem 0, 100% 0, 100% 100%, 0 100%);
+
+    img, svg { display: block; flex: none; width: 160px; height: auto; aspect-ratio: 1; margin: 0; padding: .65rem; color: #000; background: #fff; border-radius: 12px; box-shadow: 0 12px 24px -12px fade(#000, 65%); }
     svg path { fill: currentColor; }
-    figcaption { margin-top: .6rem; color: #aeb4b6; font-size: .78rem; letter-spacing: .06em; }
-    .card__qr-save { display: block; margin-top: .15rem; color: #8fd3e3; &:hover { color: #fff; } }
+    figcaption { font-size: .78rem; letter-spacing: .08em; }
+    .card__qr-save { display: block; margin-top: .2rem; color: #8fd3e3; &:hover { color: #fff; } }
   }
 }
 
@@ -303,18 +369,32 @@ body > footer { max-width: 1120px; margin: auto; padding: 2rem; color: @muted; b
   cursor: pointer;
   transition: filter .15s, background .15s;
 
-  &:focus-visible { outline: 2px solid #8fd3e3; outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid @accent; outline-offset: 2px; }
   &--line { color: #0d2415; background: @line-green; &:hover { filter: brightness(1.07); } }
-  &--ghost { color: #f4f2eb; background: transparent; border-color: fade(#fff, 30%); &:hover { background: fade(#fff, 9%); } }
+  &--ghost { color: @card-ink; background: transparent; border-color: #c4cace; &:hover { background: fade(@card-ink, 6%); } }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card { animation: card-in .55s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes card-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
 }
 
 @media (max-width: 640px) {
-  .card { padding: 1.8rem 1.4rem; gap: 1.6rem; }
-  .card--qr { grid-template-columns: 1fr; }
-  .card__contact { margin-top: 1.5rem; }
+  .card, .card--qr { width: 100%; grid-template-columns: 1fr; aspect-ratio: auto; }
+  .card__main { gap: 1.3rem; padding: 1.8rem 1.4rem 1.7rem 1.9rem; }
+  .card__mark { top: 2.3rem; right: 1.2rem; font-size: 5.2rem; }
+  .card__contact { padding-top: 1.1rem; }
   .card__actions { display: grid; grid-template-columns: 1fr 1fr; }
   .card__actions .card-btn { padding-inline: .6rem; }
-  .card__qr img, .card__qr svg { width: 168px; }
+  .card__qr { // band along the bottom: QR on the left, caption on the right
+    flex-direction: row;
+    gap: 1.2rem;
+    margin: -1.4rem 0 0;
+    padding: 2.7rem 1.4rem 1.4rem 1.9rem;
+    text-align: left;
+    clip-path: polygon(0 1.4rem, 100% 0, 100% 100%, 0 100%);
+    img, svg { width: 116px; }
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -350,5 +430,6 @@ body > footer { max-width: 1120px; margin: auto; padding: 2rem; color: @muted; b
     .search-result-excerpt { color: #bfc4c6; }
   }
   .card-top a { color: #98a1a8; &:hover { color: #70c5da; } }
-  .card { box-shadow: 0 0 0 1px #353a3e; }
+  .bare { background: radial-gradient(55% 45% at 50% 46%, fade(#70c5da, 10%), transparent 72%), #181b1e; }
+  .card { box-shadow: 0 0 0 1px #353a3e, 0 30px 60px -30px #000, 0 0 90px -40px fade(#70c5da, 40%); }
 }
