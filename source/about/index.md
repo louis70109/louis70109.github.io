@@ -3,7 +3,7 @@ title: 關於 NiJia Lin
 date: 2019-10-16 11:28:36
 ---
 
-**Senior Engineer @ LINE Taiwan**，LINE Bot Python SDK 維護者之一。長期投入開發者社群，熱愛把各種小點子拼裝起來並公開分享，用文章與演講把知識散播出去，培養更多初進軟體生態的開發者。
+**Senior Engineer @ LINE Taiwan**，曾任 Technology Evangelist（技術傳教士），LINE Bot Python SDK 維護者之一。長期投入開發者社群，熱愛把各種小點子拼裝起來並公開分享，用文章與演講把知識散播出去，培養更多初進軟體生態的開發者。
 
 - [Chatbot Developer Taiwan](https://www.facebook.com/groups/chatbot.tw/) 共同發起人
 - 德水園身障教養院志工（2016 起）
@@ -11,15 +11,15 @@ date: 2019-10-16 11:28:36
 
 # Experience
 
-- **LINE Taiwan** — Senior Engineer（2020/07 ～ 現在）
+- **LINE Taiwan**（2020/07 ～ 現在）— Senior Engineer；曾任 Technology Evangelist
 - Hyena Inc.（2019/06 ～ 2020/04）
 - 慶宇行銷有限公司（2018/05 ～ 2019/05）
 - 宜興資訊有限公司（2017/09 ～ 2018/05）
 
 # Highlights
 
-- **[TECHPULSE 2023](https://techpulse.line.me/) 專案負責人**（[報導](https://engineering.linecorp.com/zh-hant/blog/line-techpulse-2023-report)）：整體成本降低 46%、每位參與者成本降低 22%，實際出席率（人數／場地）較 2022 提升 6%、新聞稿露出提升 7%；首度自行尋找贊助夥伴，並協同行銷、業務、公關與設計團隊完成合規流程。現場 1,400 人、報到率 65%。
-- **TECH FRESH（實習生計畫）活動負責人**：實習生對外分享的人數一年內從約 8 位增加到至少 18 位，成長逾一倍。
+- **[TECHPULSE 2023](https://techpulse.line.me/) 專案負責人**（[報導](https://engineering.linecorp.com/zh-hant/blog/line-techpulse-2023-report)）：成本降低 46%、出席率提升 6%、新聞稿露出提升 7%，現場 1,400 人
+- **TECH FRESH 實習生計畫活動負責人**：實習生對外分享人數一年內成長逾一倍
 - [LINE API Expert](https://www.line-community.me/contributors/detail?apiId=0037F00001fJ0NHQA0)（2019/09 ～ 2020/07）
 - [iThome 2019 第 11 屆 佳作](https://ithelp.ithome.com.tw/announces/48)
 
