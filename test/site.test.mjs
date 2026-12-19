@@ -27,6 +27,7 @@ const cardAttributes = {
   name: 'NiJia Lin',
   role: 'Senior Engineer',
   company: 'LINE TAIWAN LIMITED',
+  location: 'Taipei',
   line_id: 'linsanity56'
 };
 
@@ -155,8 +156,21 @@ test('renderCard is just name, title, contact and a QR code', () => {
   assert.match(html, /<h1 id="card-name">NiJia Lin<\/h1>/);
   assert.match(html, /Senior Engineer/);
   assert.match(html, /LINE TAIWAN LIMITED/);
-  assert.match(html, /<code class="card__row-value">linsanity56<\/code>/);
+  assert.match(html, /<p class="card__location"><svg[^>]*>[\s\S]*?<\/svg><span>Taipei<\/span><\/p>/);
+  assert.doesNotMatch(html, /card__row-value|<code/, 'IDs are not printed, only buttons');
+  assert.doesNotMatch(html.replace(/<(a|button)\b[^>]*>/g, ''), /linsanity56/, 'the LINE ID is only in links and copy buttons');
   assert.doesNotMatch(html, /<img|自我介紹/);
+});
+
+test('renderCard shows an optional location with a small pin under the title', () => {
+  const html = renderCard(cardAttributes);
+
+  assert.ok(html.indexOf('card__role') < html.indexOf('card__location'), 'location follows the title');
+  assert.ok(html.indexOf('card__location') < html.indexOf('card__contact'), 'and comes before the contact rows');
+  assert.match(html, /<p class="card__location"><svg[^>]*aria-hidden="true"/);
+  assert.doesNotMatch(renderCard({ ...cardAttributes, location: undefined }), /card__location/);
+  assert.doesNotMatch(renderCard({ ...cardAttributes, location: '   ' }), /card__location/);
+  assert.match(renderCard({ ...cardAttributes, location: '<b>Taipei</b> & Co' }), /<span>&lt;b&gt;Taipei&lt;\/b&gt; &amp; Co<\/span>/);
 });
 
 test('cardInitials makes up to two initials', () => {
@@ -178,13 +192,14 @@ test('renderCard lays out a paper face, a decorative monogram and the QR side pa
   assert.match(renderCard({ ...cardAttributes, qr: false }), /card__mark/);
 });
 
-test('renderCard puts small icon actions at the end of the LINE ID row', () => {
+test('renderCard puts small icon actions at the end of the LINE row', () => {
   const html = renderCard(cardAttributes);
   const row = html.match(/<li class="card__row">([\s\S]*?)<\/li>/)[1];
 
   assert.match(html, /<ul class="card__rows" aria-label="聯絡方式">/);
-  assert.ok(row.indexOf('card__row-label') < row.indexOf('card__row-value'));
-  assert.ok(row.indexOf('card__row-value') < row.indexOf('card__row-actions'), 'icons come after the value');
+  assert.match(row, /<span class="card__row-label">LINE<\/span>/);
+  assert.ok(row.indexOf('card__row-label') < row.indexOf('card__row-actions'), 'icons come after the label, at the far right');
+  assert.doesNotMatch(row, /card__row-value/);
 
   const actions = row.match(/<span class="card__row-actions">([\s\S]*)<\/span>/)[1];
   assert.match(actions, /<a class="card-icon card-icon--line"[^>]*aria-label="加 LINE 好友"/);
@@ -220,7 +235,8 @@ test('renderCard adds a LinkedIn row below LINE with icon-only open and copy act
   assert.equal(rows.length, 2);
   assert.match(rows[0], /linsanity56/);
   assert.match(rows[1], /card__row-label">LINKEDIN</);
-  assert.match(rows[1], /<code class="card__row-value">jia-yu-lin-8991a9135<\/code>/);
+  assert.doesNotMatch(rows[1], /card__row-value|<code/, 'the slug is not printed');
+  assert.doesNotMatch(rows[1].replace(/<(a|button)\b[^>]*>/g, ''), /jia-yu-lin/);
   assert.match(rows[1], /<a class="card-icon card-icon--linkedin" href="https:\/\/www\.linkedin\.com\/in\/jia-yu-lin-8991a9135"[^>]*rel="noopener[^"]*"[^>]*aria-label="開啟 LinkedIn 個人檔案"/);
   assert.match(rows[1], /data-copy="https:\/\/www\.linkedin\.com\/in\/jia-yu-lin-8991a9135"[^>]*aria-label="複製 LinkedIn 連結"|aria-label="複製 LinkedIn 連結"[^>]*data-copy="https:\/\/www\.linkedin\.com\/in\/jia-yu-lin-8991a9135"/);
   assert.doesNotMatch(html, /utm_/, 'tracking parameters never reach the page');

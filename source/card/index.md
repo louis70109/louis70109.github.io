@@ -3,6 +3,7 @@ title: NiJia Lin 名片
 name: NiJia Lin
 role: Senior Engineer
 company: LINE TAIWAN LIMITED
+location: Taipei
 line_id: linsanity56
 linkedin: https://www.linkedin.com/in/jia-yu-lin-8991a9135
 # QR Code 預設會自動產生，內容是名片頁網址（https://nijialin.com/card/），

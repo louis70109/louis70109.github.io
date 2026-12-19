@@ -231,6 +231,7 @@ const ICON_CHECK = `<svg class="card-icon__done" ${SVG_ATTRS}><path d="M20 6 9 1
 const ICON_OPEN = `<svg ${SVG_ATTRS}><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>`;
 
 // Profile links are shared with tracking parameters (?utm_source=...); keep only the profile itself.
+const ICON_PIN = `<svg ${SVG_ATTRS}><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>`;
 export function cleanLinkedinUrl(value) {
   let url;
   try {
@@ -255,11 +256,12 @@ function iconCopyButton({ text, label }) {
 
 // One line of contact info: label, value, and small icon actions on the far right.
 // More platforms later means one more contactRow() in renderCard.
-function contactRow({ label, value, actions }) {
+// One platform per row: its name on the left, icon buttons at the far right. The ID/URL itself is not
+// printed (the copy button still copies it); it lives in the link and the button's data-copy.
+function contactRow({ label, actions }) {
   return `
           <li class="card__row">
             <span class="card__row-label">${escapeHtml(label)}</span>
-            <code class="card__row-value">${escapeHtml(value)}</code>
             <span class="card__row-actions">${actions.join('')}</span>
           </li>`;
 }
@@ -270,12 +272,17 @@ export function renderCard(attributes) {
     if (!attributes[key]) throw new Error(`card requires ${key} front matter`);
   }
 
+  const place = attributes.location ? String(attributes.location).trim() : '';
+  const location = place
+    ? `
+        <p class="card__location">${ICON_PIN}<span>${escapeHtml(place)}</span></p>`
+    : '';
+
   const lineId = attributes.line_id ? String(attributes.line_id) : '';
   const rows = [];
   if (lineId) {
     rows.push(contactRow({
-      label: 'LINE ID',
-      value: lineId,
+      label: 'LINE',
       actions: [
         iconLink({ href: lineAddFriendUrl(lineId), label: '加 LINE 好友', icon: ICON_LINE_ADD, variant: 'line' }),
         iconCopyButton({ text: lineId, label: '複製 LINE ID' })
@@ -286,7 +293,6 @@ export function renderCard(attributes) {
     const url = cleanLinkedinUrl(attributes.linkedin);
     rows.push(contactRow({
       label: 'LINKEDIN',
-      value: decodeURIComponent(url.split('/').pop()),
       actions: [
         iconLink({ href: url, label: '開啟 LinkedIn 個人檔案', icon: ICON_OPEN, variant: 'linkedin' }),
         iconCopyButton({ text: url, label: '複製 LinkedIn 連結' })
@@ -323,7 +329,7 @@ export function renderCard(attributes) {
       <p class="card__company">${escapeHtml(attributes.company)}</p>
       <div class="card__name">
         <h1 id="card-name">${escapeHtml(attributes.name)}</h1>
-        <p class="card__role">${escapeHtml(attributes.role)}</p>
+        <p class="card__role">${escapeHtml(attributes.role)}</p>${location}
       </div>${contact}
     </div>${qr}
   </article>`;
