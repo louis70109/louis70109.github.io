@@ -6,6 +6,7 @@ import test from 'node:test';
 
 import {
   cardDescription,
+  cleanLinkedinUrl,
   cardInitials,
   cardQrTarget,
   cardUsesGeneratedQr,
@@ -200,6 +201,37 @@ test('renderCard links LINE contact and offers a copy button', () => {
   assert.match(html, /href="https:\/\/line\.me\/ti\/p\/~linsanity56"/);
   assert.match(html, /data-copy="linsanity56"/);
   assert.doesNotMatch(renderCard({ ...cardAttributes, line_id: undefined }), /line\.me|data-copy/);
+});
+
+const linkedinShare = 'https://www.linkedin.com/in/jia-yu-lin-8991a9135?utm_source=share_via&utm_content=profile&utm_medium=member_ios';
+
+test('cleanLinkedinUrl drops tracking parameters and refuses anything but linkedin.com over https', () => {
+  assert.equal(cleanLinkedinUrl(linkedinShare), 'https://www.linkedin.com/in/jia-yu-lin-8991a9135');
+  assert.equal(cleanLinkedinUrl(' https://linkedin.com/in/ada/ '), 'https://linkedin.com/in/ada');
+  for (const bad of ['http://www.linkedin.com/in/x', 'https://evil.example/in/x', 'https://notlinkedin.com/in/x', 'not a url', '']) {
+    assert.throws(() => cleanLinkedinUrl(bad), /linkedin/, bad);
+  }
+});
+
+test('renderCard adds a LinkedIn row below LINE with icon-only open and copy actions', () => {
+  const html = renderCard({ ...cardAttributes, linkedin: linkedinShare });
+  const rows = [...html.matchAll(/<li class="card__row">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+
+  assert.equal(rows.length, 2);
+  assert.match(rows[0], /linsanity56/);
+  assert.match(rows[1], /card__row-label">LINKEDIN</);
+  assert.match(rows[1], /<code class="card__row-value">jia-yu-lin-8991a9135<\/code>/);
+  assert.match(rows[1], /<a class="card-icon card-icon--linkedin" href="https:\/\/www\.linkedin\.com\/in\/jia-yu-lin-8991a9135"[^>]*rel="noopener[^"]*"[^>]*aria-label="開啟 LinkedIn 個人檔案"/);
+  assert.match(rows[1], /data-copy="https:\/\/www\.linkedin\.com\/in\/jia-yu-lin-8991a9135"[^>]*aria-label="複製 LinkedIn 連結"|aria-label="複製 LinkedIn 連結"[^>]*data-copy="https:\/\/www\.linkedin\.com\/in\/jia-yu-lin-8991a9135"/);
+  assert.doesNotMatch(html, /utm_/, 'tracking parameters never reach the page');
+  assert.equal(rows[1].match(/<span class="card__row-actions">([\s\S]*)<\/span>/)[1].replace(/<[^>]*>/g, '').trim(), '', 'icon buttons print no text');
+  assert.doesNotMatch(html, /instagram/i);
+});
+
+test('renderCard has no LinkedIn row unless `linkedin` is set, and refuses a bad one', () => {
+  assert.doesNotMatch(renderCard(cardAttributes), /linkedin/i);
+  assert.equal((renderCard(cardAttributes).match(/<li class="card__row">/g) ?? []).length, 1);
+  assert.throws(() => renderCard({ ...cardAttributes, linkedin: 'https://evil.example/in/x' }), /linkedin/);
 });
 
 test('renderCard generates an inline QR code with a PNG download by default', () => {

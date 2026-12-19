@@ -227,6 +227,23 @@ const ICON_LINE_ADD = `<svg ${SVG_ATTRS}><path d="M12 4c-4.4 0-8 3-8 6.8 0 2.2 1
 const ICON_COPY = `<svg class="card-icon__copy" ${SVG_ATTRS}><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 const ICON_CHECK = `<svg class="card-icon__done" ${SVG_ATTRS}><path d="M20 6 9 17l-5-5"/></svg>`;
 
+// Arrow leaving a box: "open the profile". Generic on purpose, not a brand logo.
+const ICON_OPEN = `<svg ${SVG_ATTRS}><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>`;
+
+// Profile links are shared with tracking parameters (?utm_source=...); keep only the profile itself.
+export function cleanLinkedinUrl(value) {
+  let url;
+  try {
+    url = new URL(String(value).trim());
+  } catch {
+    throw new Error(`card linkedin must be a full https URL, got: ${value}`);
+  }
+  if (url.protocol !== 'https:' || !/(^|\.)linkedin\.com$/.test(url.hostname)) {
+    throw new Error(`card linkedin must be an https://...linkedin.com/ URL, got: ${value}`);
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+}
+
 // Icon-only controls: the name lives in aria-label/title, nothing is printed on the card.
 function iconLink({ href, label, icon, variant }) {
   return `<a class="card-icon card-icon--${variant}" href="${escapeHtml(href)}" target="_blank" rel="noopener" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon}</a>`;
@@ -262,6 +279,17 @@ export function renderCard(attributes) {
       actions: [
         iconLink({ href: lineAddFriendUrl(lineId), label: '加 LINE 好友', icon: ICON_LINE_ADD, variant: 'line' }),
         iconCopyButton({ text: lineId, label: '複製 LINE ID' })
+      ]
+    }));
+  }
+  if (attributes.linkedin) {
+    const url = cleanLinkedinUrl(attributes.linkedin);
+    rows.push(contactRow({
+      label: 'LINKEDIN',
+      value: decodeURIComponent(url.split('/').pop()),
+      actions: [
+        iconLink({ href: url, label: '開啟 LinkedIn 個人檔案', icon: ICON_OPEN, variant: 'linkedin' }),
+        iconCopyButton({ text: url, label: '複製 LinkedIn 連結' })
       ]
     }));
   }
