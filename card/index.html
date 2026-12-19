@@ -27,13 +27,20 @@
       <div class="card__name">
         <h1 id="card-name">NiJia Lin</h1>
         <p class="card__role">Senior Engineer</p>
+        <p class="card__location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Taipei</span></p>
       </div>
       <div class="card__contact">
-        <p class="card__line-id"><span>LINE ID</span><code>linsanity56</code></p>
-        <div class="card__actions">
-          <a class="card-btn card-btn--line" href="https://line.me/ti/p/~linsanity56" target="_blank" rel="noopener">加 LINE 好友</a>
-          <button class="card-btn card-btn--ghost" type="button" data-copy="linsanity56" data-copied="已複製 ✓">複製 LINE ID</button>
-        </div>
+        <ul class="card__rows" aria-label="聯絡方式">
+          <li class="card__row">
+            <span class="card__row-label">LINE</span>
+            <span class="card__row-actions"><a class="card-icon card-icon--line" href="https://line.me/ti/p/~linsanity56" target="_blank" rel="noopener" aria-label="加 LINE 好友" title="加 LINE 好友"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4c-4.4 0-8 3-8 6.8 0 2.2 1.2 4.1 3.1 5.4L6.5 20l3.7-2.2c.6.1 1.2.2 1.8.2 4.4 0 8-3 8-6.8S16.4 4 12 4z"/><path d="M12 8.4v4.8M9.6 10.8h4.8"/></svg></a><button class="card-icon card-icon--ghost" type="button" data-copy="linsanity56" data-copied="已複製" aria-label="複製 LINE ID" title="複製 LINE ID"><svg class="card-icon__copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="card-icon__done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></button></span>
+          </li>
+          <li class="card__row">
+            <span class="card__row-label">LINKEDIN</span>
+            <span class="card__row-actions"><a class="card-icon card-icon--linkedin" href="https://www.linkedin.com/in/jia-yu-lin-8991a9135" target="_blank" rel="noopener" aria-label="開啟 LinkedIn 個人檔案" title="開啟 LinkedIn 個人檔案"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg></a><button class="card-icon card-icon--ghost" type="button" data-copy="https://www.linkedin.com/in/jia-yu-lin-8991a9135" data-copied="已複製" aria-label="複製 LinkedIn 連結" title="複製 LinkedIn 連結"><svg class="card-icon__copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="card-icon__done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></button></span>
+          </li>
+        </ul>
+        <p class="card__sr" role="status" aria-live="polite" data-copy-status></p>
       </div>
     </div>
     <figure class="card__qr">
