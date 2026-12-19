@@ -5,15 +5,48 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  cardDescription,
   copyStaticAssets,
   createSearchIndex,
   createPost,
+  lineAddFriendUrl,
+  renderCard,
   renderLayout,
   renderHomeSearch,
   renderMarkdown,
+  splitSections,
   summarizeMarkdown,
   taxonomySlug
 } from '../scripts/site.mjs';
+
+const aboutBody = `簡介第一段。
+
+- ☘️ Engineer
+- 👾 [社群](https://example.com/group) - Co-organizers
+
+# Experiences
+
+- Somewhere 2020/07~
+
+# Skills
+
+- Python / Flask
+- CSS <b>& more</b>
+
+# Workshop
+
+- ignored
+`;
+
+const cardAttributes = {
+  name: 'NiJia Lin',
+  role: 'Senior Engineer',
+  company: 'LINE TAIWAN LIMITED',
+  avatar: '/uploads/avatar.jpg',
+  line_id: 'linsanity56',
+  links: [{ label: '部落格', url: '/' }, { label: 'Bad', url: 'javascript:alert(1)' }],
+  highlights: [{ text: 'Plain item' }, { text: 'Linked item', url: 'https://example.com/x' }]
+};
 
 test('createPost parses front matter and preserves the published filename route', () => {
   const post = createPost('Python-operator.md', `---
@@ -132,4 +165,63 @@ test('copyStaticAssets preserves nested image and upload paths', async () => {
   assert.equal(await readFile(path.join(output, 'images', 'nested', 'photo.jpg'), 'utf8'), 'image');
   assert.equal(await readFile(path.join(output, 'uploads', 'avatar.jpg'), 'utf8'), 'avatar');
   assert.equal(await readFile(path.join(output, 'CNAME'), 'utf8'), 'nijialin.com\n');
+});
+
+test('splitSections separates the intro from the `# ` sections', () => {
+  const { intro, sections } = splitSections(aboutBody);
+
+  assert.match(intro, /^簡介第一段。/);
+  assert.deepEqual([...sections.keys()], ['Experiences', 'Skills', 'Workshop']);
+  assert.equal(sections.get('Experiences'), '- Somewhere 2020/07~');
+});
+
+test('renderCard builds the card from the about page and card front matter', () => {
+  const html = renderCard(cardAttributes, aboutBody);
+
+  assert.match(html, /<h1 id="card-name">NiJia Lin<\/h1>/);
+  assert.match(html, /Senior Engineer/);
+  assert.match(html, /LINE TAIWAN LIMITED/);
+  assert.match(html, /簡介第一段。/);
+  assert.match(html, /<a href="https:\/\/example\.com\/group">社群<\/a> - Co-organizers/);
+  assert.match(html, /<li>Python \/ Flask<\/li>/);
+  assert.doesNotMatch(html, /ignored|Somewhere/);
+  assert.match(html, /<li><a href="\/">部落格<\/a><\/li>/);
+  assert.match(html, /href="https:\/\/example\.com\/x" target="_blank" rel="noopener">Linked item/);
+});
+
+test('renderCard links LINE contact and offers a copy button', () => {
+  const html = renderCard(cardAttributes, aboutBody);
+
+  assert.equal(lineAddFriendUrl('linsanity56'), 'https://line.me/ti/p/~linsanity56');
+  assert.match(html, /href="https:\/\/line\.me\/ti\/p\/~linsanity56"/);
+  assert.match(html, /data-copy="linsanity56"/);
+  assert.doesNotMatch(renderCard({ ...cardAttributes, line_id: undefined }, aboutBody), /line\.me|data-copy/);
+});
+
+test('renderCard escapes content and refuses unsafe link schemes', () => {
+  const html = renderCard(cardAttributes, aboutBody);
+
+  assert.match(html, /<li>CSS &lt;b&gt;&amp; more&lt;\/b&gt;<\/li>/);
+  assert.doesNotMatch(html, /javascript:/);
+  assert.match(html, /<a href="#">Bad<\/a>/);
+});
+
+test('renderCard requires name, role and company', () => {
+  assert.throws(() => renderCard({ ...cardAttributes, company: '' }, aboutBody), /company/);
+});
+
+test('cardDescription starts with role and company', () => {
+  assert.match(cardDescription(cardAttributes, aboutBody), /^Senior Engineer @ LINE TAIWAN LIMITED。簡介第一段。/);
+});
+
+test('renderLayout bare mode drops blog chrome but keeps analytics and extra head tags', () => {
+  const bare = renderLayout({ title: '名片', content: '<p>x</p>', bare: true, head: '<meta property="og:type" content="profile">' });
+  const full = renderLayout({ title: '名片', content: '<p>x</p>' });
+
+  assert.doesNotMatch(bare, /site-header|<footer>/);
+  assert.match(bare, /<body class="bare">/);
+  assert.match(bare, /og:type/);
+  assert.match(bare, /G-FYYPR3Z2K3/);
+  assert.match(full, /site-header/);
+  assert.match(full, /href="\/card\/">名片/);
 });

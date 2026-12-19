@@ -136,8 +136,20 @@ function analytics() {
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');</script>`;
 }
 
-export function renderLayout({ title, content, description = 'You are what you do.', canonical = '/' }) {
+// `bare` drops the blog header/footer so a page (the business card) can own the whole screen.
+// `head` is extra markup for <head>, e.g. Open Graph tags.
+export function renderLayout({ title, content, description = 'You are what you do.', canonical = '/', bare = false, head = '' }) {
   const pageTitle = title === SITE_TITLE ? SITE_TITLE : `${escapeHtml(title)} | ${SITE_TITLE}`;
+  const header = bare ? '' : `
+  <header class="site-header">
+    <a class="brand" href="/">${SITE_TITLE}<small>You are what you do.</small></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">選單</button>
+    <nav id="site-nav" aria-label="主要導覽">
+      <a href="/">首頁</a><a href="/archives/">歸檔</a><a href="/tags/">標籤</a><a href="/categories/">分類</a><a href="/search/">搜尋</a><a href="/about/">關於</a><a href="/card/">名片</a>
+    </nav>
+  </header>`;
+  const footer = bare ? '' : `
+  <footer>© ${new Date().getFullYear()} NiJia Lin</footer>`;
   return `<!doctype html>
 <html lang="zh-Hant">
 <head>
@@ -147,23 +159,114 @@ export function renderLayout({ title, content, description = 'You are what you d
   <title>${pageTitle}</title>
   <link rel="canonical" href="${SITE_URL}${canonical}">
   <link rel="icon" href="/images/favicon-32x32-next.png">
-  <link rel="stylesheet" href="/assets/main.css">
+  <link rel="stylesheet" href="/assets/main.css">${head ? `\n  ${head}` : ''}
   ${analytics()}
 </head>
-<body>
-  <a class="skip-link" href="#content">跳到主要內容</a>
-  <header class="site-header">
-    <a class="brand" href="/">${SITE_TITLE}<small>You are what you do.</small></a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">選單</button>
-    <nav id="site-nav" aria-label="主要導覽">
-      <a href="/">首頁</a><a href="/archives/">歸檔</a><a href="/tags/">標籤</a><a href="/categories/">分類</a><a href="/search/">搜尋</a><a href="/about/">關於</a>
-    </nav>
-  </header>
-  <main id="content" class="content">${content}</main>
-  <footer>© ${new Date().getFullYear()} NiJia Lin</footer>
+<body${bare ? ' class="bare"' : ''}>
+  <a class="skip-link" href="#content">跳到主要內容</a>${header}
+  <main id="content" class="content">${content}</main>${footer}
   <script src="/assets/main.js" defer></script>
 </body>
 </html>`;
+}
+
+// Splits a page into the text before its first `# ` heading and a heading -> markdown map.
+export function splitSections(markdown) {
+  const [intro, ...rest] = markdown.split(/^# +(.+?)[ \t]*$/m);
+  const sections = new Map();
+  for (let index = 0; index < rest.length; index += 2) {
+    sections.set(rest[index].trim(), (rest[index + 1] ?? '').trim());
+  }
+  return { intro: intro.trim(), sections };
+}
+
+function safeUrl(url = '') {
+  const value = String(url).trim();
+  return /^(https?:\/\/|\/(?!\/))/.test(value) ? value : '#';
+}
+
+function externalAttrs(url) {
+  return /^https?:\/\//.test(url) ? ' target="_blank" rel="noopener"' : '';
+}
+
+function cardLink(url, label, className = '') {
+  const href = safeUrl(url);
+  const cls = className ? ` class="${className}"` : '';
+  return `<a${cls} href="${escapeHtml(href)}"${externalAttrs(href)}>${escapeHtml(label)}</a>`;
+}
+
+export function lineAddFriendUrl(lineId) {
+  return `https://line.me/ti/p/~${encodeURIComponent(lineId)}`;
+}
+
+export function cardDescription(attributes, aboutBody) {
+  const { intro } = splitSections(aboutBody);
+  const [bio = ''] = intro.split(/\n\s*\n/);
+  return `${attributes.role} @ ${attributes.company}。${summarizeMarkdown(bio, 110)}`;
+}
+
+export function renderCardHead(attributes, description) {
+  const image = `${SITE_URL}${safeUrl(attributes.avatar)}`;
+  return [
+    ['og:type', 'profile'],
+    ['og:title', `${attributes.name}｜${attributes.role} @ ${attributes.company}`],
+    ['og:description', description],
+    ['og:image', image],
+    ['og:url', `${SITE_URL}/card/`]
+  ].map(([property, content]) =>
+    `<meta property="${property}" content="${escapeHtml(content)}">`
+  ).join('\n  ') + '\n  <meta name="twitter:card" content="summary">';
+}
+
+// The intro and skills come from the about page so the two never drift apart;
+// `attributes` (card front matter) only carries what is specific to the card.
+export function renderCard(attributes, aboutBody) {
+  for (const key of ['name', 'role', 'company']) {
+    if (!attributes[key]) throw new Error(`card requires ${key} front matter`);
+  }
+
+  const { intro, sections } = splitSections(aboutBody);
+  const [bio = '', ...facts] = intro.split(/\n\s*\n/);
+  const skills = (sections.get('Skills') ?? '').split('\n')
+    .map(line => line.match(/^\s*[-*]\s+(.+?)\s*$/)?.[1])
+    .filter(Boolean);
+  const lineId = attributes.line_id ? String(attributes.line_id) : '';
+  const avatar = attributes.avatar
+    ? `<img class="card__avatar" src="${escapeHtml(safeUrl(attributes.avatar))}" alt="${escapeHtml(attributes.name)}" width="120" height="120" decoding="async" fetchpriority="high">`
+    : '';
+  const contact = lineId ? `
+        <div class="card__contact">
+          <p class="card__line-id"><span>LINE ID</span><code>${escapeHtml(lineId)}</code></p>
+          <a class="card-btn card-btn--line" href="${escapeHtml(lineAddFriendUrl(lineId))}" target="_blank" rel="noopener">加 LINE 好友</a>
+          <button class="card-btn card-btn--ghost" type="button" data-copy="${escapeHtml(lineId)}" data-copied="已複製 ✓">複製 LINE ID</button>
+        </div>` : '';
+  const list = (items, render) => items.length
+    ? `<ul>${items.map(item => `<li>${render(item)}</li>`).join('')}</ul>` : '';
+  const highlights = list(attributes.highlights ?? [], item =>
+    item.url ? cardLink(item.url, item.text) : escapeHtml(item.text));
+  const links = list(attributes.links ?? [], item => cardLink(item.url, item.label));
+
+  return `<nav class="card-top" aria-label="名片導覽">
+    <a href="/">← ${SITE_TITLE}</a><a href="/about/">完整經歷 →</a>
+  </nav>
+  <article class="card" aria-labelledby="card-name">
+    <header class="card__side">
+      ${avatar}
+      <p class="card__company">${escapeHtml(attributes.company)}</p>
+      <h1 id="card-name">${escapeHtml(attributes.name)}</h1>
+      <p class="card__role">${escapeHtml(attributes.role)}</p>${contact}
+    </header>
+    <section class="card__intro" aria-labelledby="card-intro-title">
+      <h2 id="card-intro-title">自我介紹</h2>
+      <div class="card__bio">${renderMarkdown(bio)}</div>
+      ${facts.length ? `<div class="card__facts">${renderMarkdown(facts.join('\n\n'))}</div>` : ''}
+    </section>
+  </article>
+  <div class="card-more">
+    ${skills.length ? `<section><h2>技能</h2><ul class="card-chips">${skills.map(skill => `<li>${escapeHtml(skill)}</li>`).join('')}</ul></section>` : ''}
+    ${highlights ? `<section><h2>代表經歷</h2>${highlights}</section>` : ''}
+    ${links ? `<section class="card-links"><h2>連結</h2>${links}</section>` : ''}
+  </div>`;
 }
 
 async function writePage(url, html) {
@@ -318,6 +421,18 @@ async function build() {
     }));
   }
 
+  const card = parseDocument(await readFile(path.join(SOURCE, 'card', 'index.md'), 'utf8'));
+  const about = parseDocument(await readFile(path.join(SOURCE, 'about', 'index.md'), 'utf8'));
+  const cardDesc = cardDescription(card.attributes, about.body);
+  await writePage('/card/', renderLayout({
+    title: card.attributes.title ?? `${card.attributes.name} 名片`,
+    canonical: '/card/',
+    description: cardDesc,
+    head: renderCardHead(card.attributes, cardDesc),
+    bare: true,
+    content: renderCard(card.attributes, about.body)
+  }));
+
   await copyStaticAssets();
   await mkdir(path.join(OUTPUT, 'assets'), { recursive: true });
   const styles = await less.render(await readFile(path.join(ROOT, 'assets', 'main.less'), 'utf8'), { compress: true });
@@ -326,7 +441,7 @@ async function build() {
   await writeFile(path.join(OUTPUT, 'search.json'), JSON.stringify(createSearchIndex(posts)));
 
   const sitemap = posts.map(post => `${SITE_URL}${encodeURI(post.url)}`)
-    .concat(['/','/archives/','/tags/','/categories/','/search/','/about/'].map(url => `${SITE_URL}${url}`));
+    .concat(['/','/archives/','/tags/','/categories/','/search/','/about/','/card/'].map(url => `${SITE_URL}${url}`));
   await writeFile(path.join(OUTPUT, 'sitemap.txt'), `${sitemap.join('\n')}\n`);
   console.log(`Built ${posts.length} posts into public/`);
 }
