@@ -6,6 +6,7 @@ import test from 'node:test';
 
 import {
   cardDescription,
+  cardInitials,
   cardQrTarget,
   cardUsesGeneratedQr,
   copyStaticAssets,
@@ -155,6 +156,25 @@ test('renderCard is just name, title, contact and a QR code', () => {
   assert.match(html, /LINE TAIWAN LIMITED/);
   assert.match(html, /<code>linsanity56<\/code>/);
   assert.doesNotMatch(html, /<img|自我介紹/);
+});
+
+test('cardInitials makes up to two initials', () => {
+  assert.equal(cardInitials('NiJia Lin'), 'NL');
+  assert.equal(cardInitials('  nijia  '), 'N');
+  assert.equal(cardInitials('Ada Byron Lovelace'), 'AB');
+  assert.equal(cardInitials('林 佳宇'), '林佳');
+  assert.equal(cardInitials('   '), '');
+});
+
+test('renderCard lays out a paper face, a decorative monogram and the QR side panel', () => {
+  const html = renderCard(cardAttributes);
+
+  assert.match(html, /<div class="card__main">/);
+  assert.match(html, /<span class="card__mark" aria-hidden="true">NL<\/span>/);
+  assert.match(html, /<figure class="card__qr">/);
+  assert.ok(html.indexOf('card__main') < html.indexOf('card__qr'), 'face comes before the QR panel');
+  assert.doesNotMatch(renderCard({ ...cardAttributes, qr: false }), /card__qr/);
+  assert.match(renderCard({ ...cardAttributes, qr: false }), /card__mark/);
 });
 
 test('renderCard links LINE contact and offers a copy button', () => {
