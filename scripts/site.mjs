@@ -244,10 +244,10 @@ export function renderCard(attributes) {
     const picture = own
       ? `<img src="${escapeHtml(own)}" alt="${escapeHtml(label)}" decoding="async">`
       : qrSvg(createQrMatrix(cardQrTarget(attributes)), { label });
+    // The picture itself is the download link: no visible caption.
     qr = `
     <figure class="card__qr">
-      ${picture}
-      <figcaption>掃描 QR Code<a class="card__qr-save" href="${escapeHtml(own || CARD_QR_PNG)}" download>下載圖片</a></figcaption>
+      <a class="card__qr-link" href="${escapeHtml(own || CARD_QR_PNG)}" download aria-label="下載 QR Code 圖片">${picture}</a>
     </figure>`;
   }
 

@@ -192,7 +192,8 @@ test('renderCard generates an inline QR code with a PNG download by default', ()
   assert.match(html, /class="card card--qr"/);
   assert.match(html, /<svg [^>]*role="img" aria-label="NiJia Lin 的名片 QR Code"/);
   assert.match(html, /<path d="M/);
-  assert.match(html, /href="\/card\/qr\.png" download/);
+  assert.match(html, /<a class="card__qr-link" href="\/card\/qr\.png" download aria-label="下載 QR Code 圖片"><svg/);
+  assert.doesNotMatch(html, /<figcaption|下載圖片|掃描 QR Code/, 'the QR carries no visible caption');
   assert.equal(cardUsesGeneratedQr(cardAttributes), true);
 });
 

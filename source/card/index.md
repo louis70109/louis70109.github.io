@@ -5,7 +5,7 @@ role: Senior Engineer
 company: LINE TAIWAN LIMITED
 line_id: linsanity56
 # QR Code 預設會自動產生，內容是名片頁網址（https://nijialin.com/card/），
-# 名片上有「下載圖片」可以存成 PNG。要調整的話：
+# 點一下名片上的 QR Code 圖片就會下載成 PNG。要調整的話：
 #   qr_url: 想讓 QR 改指向別的網址就填這裡，例如 LINE 加好友 https://line.me/ti/p/~linsanity56
 #   qr:     想用自己準備的圖，填圖檔路徑（檔案放在 source/uploads/），例如 /uploads/qr.png
 #   qr: false  則不顯示 QR Code
