@@ -17,6 +17,7 @@
   "dependencies": {
     "less": "^4.4.1",
     "marked": "^16.3.0",
+    "qrcode-generator": "^2.0.4",
     "yaml": "^2.8.1"
   }
 }

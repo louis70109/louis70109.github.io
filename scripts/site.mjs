@@ -14,6 +14,8 @@ import less from 'less';
 import { marked } from 'marked';
 import { parse as parseYaml } from 'yaml';
 
+import { createQrMatrix, qrPng, qrSvg } from './qr.mjs';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = path.join(ROOT, 'source');
 const OUTPUT = path.join(ROOT, 'public');
@@ -196,8 +198,25 @@ export function renderCardHead(attributes, description) {
   ).join('\n  ');
 }
 
-// A deliberately small card: name, title, contact and (optionally) a QR code image
-// the owner prepares and drops into source/uploads/, referenced by `qr` in the front matter.
+const CARD_URL = `${SITE_URL}/card/`;
+const CARD_QR_PNG = '/card/qr.png';
+
+// `qr` in the card front matter: empty = generate one, a path = the owner's own image, false = none.
+export function cardUsesGeneratedQr(attributes) {
+  return !attributes.qr && attributes.qr !== false;
+}
+
+// What the generated QR code opens: the card page, unless `qr_url` points elsewhere.
+export function cardQrTarget(attributes) {
+  const value = String(attributes.qr_url ?? '').trim();
+  return /^https?:\/\//.test(value) ? value : CARD_URL;
+}
+
+export function renderCardQrPng(attributes) {
+  return qrPng(createQrMatrix(cardQrTarget(attributes)));
+}
+
+// A deliberately small card: name, title, contact and a QR code that opens the card page.
 export function renderCard(attributes) {
   for (const key of ['name', 'role', 'company']) {
     if (!attributes[key]) throw new Error(`card requires ${key} front matter`);
@@ -212,11 +231,20 @@ export function renderCard(attributes) {
           <button class="card-btn card-btn--ghost" type="button" data-copy="${escapeHtml(lineId)}" data-copied="已複製 ✓">複製 LINE ID</button>
         </div>
       </div>` : '';
-  const qr = attributes.qr ? `
+
+  let qr = '';
+  if (attributes.qr !== false) {
+    const own = attributes.qr ? safeUrl(attributes.qr) : '';
+    const label = `${attributes.name} 的名片 QR Code`;
+    const picture = own
+      ? `<img src="${escapeHtml(own)}" alt="${escapeHtml(label)}" decoding="async">`
+      : qrSvg(createQrMatrix(cardQrTarget(attributes)), { label });
+    qr = `
     <figure class="card__qr">
-      <img src="${escapeHtml(safeUrl(attributes.qr))}" alt="QR Code：掃描加 LINE 好友" decoding="async">
-      <figcaption>掃描 QR Code</figcaption>
-    </figure>` : '';
+      ${picture}
+      <figcaption>掃描 QR Code<a class="card__qr-save" href="${escapeHtml(own || CARD_QR_PNG)}" download>下載圖片</a></figcaption>
+    </figure>`;
+  }
 
   return `<nav class="card-top" aria-label="名片導覽">
     <a href="/">← ${SITE_TITLE}</a><a href="/about/">關於我 →</a>
@@ -399,6 +427,9 @@ async function build() {
     bare: true,
     content: renderCard(card.attributes)
   }));
+  if (cardUsesGeneratedQr(card.attributes)) {
+    await writeFile(path.join(OUTPUT, 'card', 'qr.png'), renderCardQrPng(card.attributes));
+  }
 
   await copyStaticAssets();
   await mkdir(path.join(OUTPUT, 'assets'), { recursive: true });

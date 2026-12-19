@@ -6,6 +6,8 @@ import test from 'node:test';
 
 import {
   cardDescription,
+  cardQrTarget,
+  cardUsesGeneratedQr,
   copyStaticAssets,
   createSearchIndex,
   createPost,
@@ -145,14 +147,14 @@ test('copyStaticAssets preserves nested image and upload paths', async () => {
   assert.equal(await readFile(path.join(output, 'CNAME'), 'utf8'), 'nijialin.com\n');
 });
 
-test('renderCard is just name, title and contact', () => {
+test('renderCard is just name, title, contact and a QR code', () => {
   const html = renderCard(cardAttributes);
 
   assert.match(html, /<h1 id="card-name">NiJia Lin<\/h1>/);
   assert.match(html, /Senior Engineer/);
   assert.match(html, /LINE TAIWAN LIMITED/);
   assert.match(html, /<code>linsanity56<\/code>/);
-  assert.doesNotMatch(html, /<img|card--qr|自我介紹/);
+  assert.doesNotMatch(html, /<img|自我介紹/);
 });
 
 test('renderCard links LINE contact and offers a copy button', () => {
@@ -164,12 +166,36 @@ test('renderCard links LINE contact and offers a copy button', () => {
   assert.doesNotMatch(renderCard({ ...cardAttributes, line_id: undefined }), /line\.me|data-copy/);
 });
 
-test('renderCard shows the QR image only when one is configured', () => {
-  const html = renderCard({ ...cardAttributes, qr: '/uploads/qr.png' });
+test('renderCard generates an inline QR code with a PNG download by default', () => {
+  const html = renderCard(cardAttributes);
 
   assert.match(html, /class="card card--qr"/);
-  assert.match(html, /<img src="\/uploads\/qr\.png" alt="QR Code：掃描加 LINE 好友"/);
-  assert.doesNotMatch(renderCard(cardAttributes), /card__qr/);
+  assert.match(html, /<svg [^>]*role="img" aria-label="NiJia Lin 的名片 QR Code"/);
+  assert.match(html, /<path d="M/);
+  assert.match(html, /href="\/card\/qr\.png" download/);
+  assert.equal(cardUsesGeneratedQr(cardAttributes), true);
+});
+
+test('renderCard uses the owner\'s own QR image when `qr` is a path', () => {
+  const html = renderCard({ ...cardAttributes, qr: '/uploads/qr.png' });
+
+  assert.match(html, /<img src="\/uploads\/qr\.png" alt="NiJia Lin 的名片 QR Code"/);
+  assert.match(html, /href="\/uploads\/qr\.png" download/);
+  assert.doesNotMatch(html, /<svg/);
+  assert.equal(cardUsesGeneratedQr({ ...cardAttributes, qr: '/uploads/qr.png' }), false);
+});
+
+test('renderCard hides the QR code when `qr` is false', () => {
+  const html = renderCard({ ...cardAttributes, qr: false });
+
+  assert.doesNotMatch(html, /card__qr|card--qr|<svg/);
+  assert.equal(cardUsesGeneratedQr({ ...cardAttributes, qr: false }), false);
+});
+
+test('cardQrTarget defaults to the card page and accepts an http(s) override', () => {
+  assert.equal(cardQrTarget(cardAttributes), 'https://nijialin.com/card/');
+  assert.equal(cardQrTarget({ qr_url: 'https://line.me/ti/p/~linsanity56' }), 'https://line.me/ti/p/~linsanity56');
+  assert.equal(cardQrTarget({ qr_url: 'javascript:alert(1)' }), 'https://nijialin.com/card/');
 });
 
 test('renderCard escapes content and refuses unsafe image schemes', () => {

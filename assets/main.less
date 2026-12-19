@@ -281,8 +281,10 @@ body > footer { max-width: 1120px; margin: auto; padding: 2rem; color: @muted; b
   &__qr {
     margin: 0;
     text-align: center;
-    img { display: block; width: 176px; height: auto; margin: 0 auto; padding: .7rem; background: #fff; border-radius: 12px; }
+    img, svg { display: block; width: 176px; height: auto; aspect-ratio: 1; margin: 0 auto; padding: .7rem; color: #000; background: #fff; border-radius: 12px; }
+    svg path { fill: currentColor; }
     figcaption { margin-top: .6rem; color: #aeb4b6; font-size: .78rem; letter-spacing: .06em; }
+    .card__qr-save { display: block; margin-top: .15rem; color: #8fd3e3; &:hover { color: #fff; } }
   }
 }
 
@@ -312,7 +314,7 @@ body > footer { max-width: 1120px; margin: auto; padding: 2rem; color: @muted; b
   .card__contact { margin-top: 1.5rem; }
   .card__actions { display: grid; grid-template-columns: 1fr 1fr; }
   .card__actions .card-btn { padding-inline: .6rem; }
-  .card__qr img { width: 168px; }
+  .card__qr img, .card__qr svg { width: 168px; }
 }
 
 @media (prefers-color-scheme: dark) {
