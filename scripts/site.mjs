@@ -1,4 +1,5 @@
 import {
+  access,
   cp,
   mkdir,
   readFile,
@@ -170,103 +171,63 @@ export function renderLayout({ title, content, description = 'You are what you d
 </html>`;
 }
 
-// Splits a page into the text before its first `# ` heading and a heading -> markdown map.
-export function splitSections(markdown) {
-  const [intro, ...rest] = markdown.split(/^# +(.+?)[ \t]*$/m);
-  const sections = new Map();
-  for (let index = 0; index < rest.length; index += 2) {
-    sections.set(rest[index].trim(), (rest[index + 1] ?? '').trim());
-  }
-  return { intro: intro.trim(), sections };
-}
-
 function safeUrl(url = '') {
   const value = String(url).trim();
   return /^(https?:\/\/|\/(?!\/))/.test(value) ? value : '#';
-}
-
-function externalAttrs(url) {
-  return /^https?:\/\//.test(url) ? ' target="_blank" rel="noopener"' : '';
-}
-
-function cardLink(url, label, className = '') {
-  const href = safeUrl(url);
-  const cls = className ? ` class="${className}"` : '';
-  return `<a${cls} href="${escapeHtml(href)}"${externalAttrs(href)}>${escapeHtml(label)}</a>`;
 }
 
 export function lineAddFriendUrl(lineId) {
   return `https://line.me/ti/p/~${encodeURIComponent(lineId)}`;
 }
 
-export function cardDescription(attributes, aboutBody) {
-  const { intro } = splitSections(aboutBody);
-  const [bio = ''] = intro.split(/\n\s*\n/);
-  return `${attributes.role} @ ${attributes.company}。${summarizeMarkdown(bio, 110)}`;
+export function cardDescription(attributes) {
+  const contact = attributes.line_id ? `LINE ID：${attributes.line_id}` : '';
+  return [`${attributes.role} @ ${attributes.company}`, contact].filter(Boolean).join('。');
 }
 
 export function renderCardHead(attributes, description) {
-  const image = `${SITE_URL}${safeUrl(attributes.avatar)}`;
   return [
     ['og:type', 'profile'],
     ['og:title', `${attributes.name}｜${attributes.role} @ ${attributes.company}`],
     ['og:description', description],
-    ['og:image', image],
     ['og:url', `${SITE_URL}/card/`]
   ].map(([property, content]) =>
     `<meta property="${property}" content="${escapeHtml(content)}">`
-  ).join('\n  ') + '\n  <meta name="twitter:card" content="summary">';
+  ).join('\n  ');
 }
 
-// The intro and skills come from the about page so the two never drift apart;
-// `attributes` (card front matter) only carries what is specific to the card.
-export function renderCard(attributes, aboutBody) {
+// A deliberately small card: name, title, contact and (optionally) a QR code image
+// the owner prepares and drops into source/uploads/, referenced by `qr` in the front matter.
+export function renderCard(attributes) {
   for (const key of ['name', 'role', 'company']) {
     if (!attributes[key]) throw new Error(`card requires ${key} front matter`);
   }
 
-  const { intro, sections } = splitSections(aboutBody);
-  const [bio = '', ...facts] = intro.split(/\n\s*\n/);
-  const skills = (sections.get('Skills') ?? '').split('\n')
-    .map(line => line.match(/^\s*[-*]\s+(.+?)\s*$/)?.[1])
-    .filter(Boolean);
   const lineId = attributes.line_id ? String(attributes.line_id) : '';
-  const avatar = attributes.avatar
-    ? `<img class="card__avatar" src="${escapeHtml(safeUrl(attributes.avatar))}" alt="${escapeHtml(attributes.name)}" width="120" height="120" decoding="async" fetchpriority="high">`
-    : '';
   const contact = lineId ? `
-        <div class="card__contact">
-          <p class="card__line-id"><span>LINE ID</span><code>${escapeHtml(lineId)}</code></p>
+      <div class="card__contact">
+        <p class="card__line-id"><span>LINE ID</span><code>${escapeHtml(lineId)}</code></p>
+        <div class="card__actions">
           <a class="card-btn card-btn--line" href="${escapeHtml(lineAddFriendUrl(lineId))}" target="_blank" rel="noopener">加 LINE 好友</a>
           <button class="card-btn card-btn--ghost" type="button" data-copy="${escapeHtml(lineId)}" data-copied="已複製 ✓">複製 LINE ID</button>
-        </div>` : '';
-  const list = (items, render) => items.length
-    ? `<ul>${items.map(item => `<li>${render(item)}</li>`).join('')}</ul>` : '';
-  const highlights = list(attributes.highlights ?? [], item =>
-    item.url ? cardLink(item.url, item.text) : escapeHtml(item.text));
-  const links = list(attributes.links ?? [], item => cardLink(item.url, item.label));
+        </div>
+      </div>` : '';
+  const qr = attributes.qr ? `
+    <figure class="card__qr">
+      <img src="${escapeHtml(safeUrl(attributes.qr))}" alt="QR Code：掃描加 LINE 好友" decoding="async">
+      <figcaption>掃描 QR Code</figcaption>
+    </figure>` : '';
 
   return `<nav class="card-top" aria-label="名片導覽">
-    <a href="/">← ${SITE_TITLE}</a><a href="/about/">完整經歷 →</a>
+    <a href="/">← ${SITE_TITLE}</a><a href="/about/">關於我 →</a>
   </nav>
-  <article class="card" aria-labelledby="card-name">
-    <header class="card__side">
-      ${avatar}
+  <article class="card${qr ? ' card--qr' : ''}" aria-labelledby="card-name">
+    <div class="card__info">
       <p class="card__company">${escapeHtml(attributes.company)}</p>
       <h1 id="card-name">${escapeHtml(attributes.name)}</h1>
       <p class="card__role">${escapeHtml(attributes.role)}</p>${contact}
-    </header>
-    <section class="card__intro" aria-labelledby="card-intro-title">
-      <h2 id="card-intro-title">自我介紹</h2>
-      <div class="card__bio">${renderMarkdown(bio)}</div>
-      ${facts.length ? `<div class="card__facts">${renderMarkdown(facts.join('\n\n'))}</div>` : ''}
-    </section>
-  </article>
-  <div class="card-more">
-    ${skills.length ? `<section><h2>技能</h2><ul class="card-chips">${skills.map(skill => `<li>${escapeHtml(skill)}</li>`).join('')}</ul></section>` : ''}
-    ${highlights ? `<section><h2>代表經歷</h2>${highlights}</section>` : ''}
-    ${links ? `<section class="card-links"><h2>連結</h2>${links}</section>` : ''}
-  </div>`;
+    </div>${qr}
+  </article>`;
 }
 
 async function writePage(url, html) {
@@ -422,15 +383,21 @@ async function build() {
   }
 
   const card = parseDocument(await readFile(path.join(SOURCE, 'card', 'index.md'), 'utf8'));
-  const about = parseDocument(await readFile(path.join(SOURCE, 'about', 'index.md'), 'utf8'));
-  const cardDesc = cardDescription(card.attributes, about.body);
+  const cardDesc = cardDescription(card.attributes);
+  const qr = card.attributes.qr;
+  if (qr && qr.startsWith('/')) {
+    // Fail the build rather than publish a card with a broken QR image.
+    await access(path.join(SOURCE, qr)).catch(() => {
+      throw new Error(`card qr image not found: source${qr} (put the file in source/uploads/ or clear \`qr\` in source/card/index.md)`);
+    });
+  }
   await writePage('/card/', renderLayout({
     title: card.attributes.title ?? `${card.attributes.name} 名片`,
     canonical: '/card/',
     description: cardDesc,
     head: renderCardHead(card.attributes, cardDesc),
     bare: true,
-    content: renderCard(card.attributes, about.body)
+    content: renderCard(card.attributes)
   }));
 
   await copyStaticAssets();
