@@ -34,6 +34,11 @@ date: 2019-10-16 11:28:36
 
 # Speaking
 
+COSCUP、GDG DevFest、MOPCON 等研討會與社群的講者，以及多場 workshop 講師。
+
+<details class="fold">
+<summary>查看演講與 Workshop 場次</summary>
+
 - COSCUP 2021 Keynote：[Open up with LINE: from beginning to the next](https://coscup.org/2021/zh-TW/session/7YY9MN)
 - COSCUP 2023：[【從零開始養】讓 Public Cloud 增加你的能見度！](https://coscup.org/2023/zh-TW/session/PT8VT7)、[寶可夢苦難日](https://coscup.org/2023/zh-TW/session/VAHKVH)
 - [GDG DevFest Taipei 2023](https://gdg.community.dev/events/details/google-gdg-taipei-presents-devfest-taipei-2023/)：[Empowering Community-Driven Learning through Serverless Practice](https://speakerdeck.com/line_developers_tw/empowering-community-driven-learning-through-serverless-practice)
@@ -42,6 +47,8 @@ date: 2019-10-16 11:28:36
 - [COSCUP 2020](https://coscup.org/2020/zh-TW/agenda/KNJDWQ)：第一次開發 Python SDK 就上手！ feat. LINE Notify
 - Workshop：[DevFest Taichung 2023](https://gdg.community.dev/events/details/google-gdg-taichung-presents-devfest-taichung-2023/)（Serverless × GCP）、[Cloud Edge Summit 2021](https://cloudsummit.ithome.com.tw/2021/workshop-page/550)（LINE Bot ChatOps）
 - 長期在 Chatbot Taiwan 等社群 Meetup 分享 LINE Platform API 更新與 LINE Bot 開發
+
+</details>
 
 # Event Host
 
