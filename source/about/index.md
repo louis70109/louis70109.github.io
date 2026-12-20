@@ -12,7 +12,7 @@ date: 2019-10-16 11:28:36
 # Experience
 
 - **LINE Taiwan Limited**
-  - Senior Software Engineer（2025/04 ～ 現在）
+  - Senior Software Engineer、Tech Lead 與 Scrum Master（2025/04 ～ 現在）— 帶領 3 位工程師與 2 位實習生，負責公司內部的人資與績效評估系統、客服進件平台等 12+ 個服務
   - Technical Evangelist（2020/07 ～ 2025/04）— 以 TPM 角色推出 Gen Z 專案 Uzip Us、陪伴 150+ 位實習生成長、10+ 場大型研討會贊助（COSCUP、SITCON、JCConf）
 - Hyena Inc. — Back End Developer（2019/06 ～ 2020/04）
 - 慶宇行銷有限公司 — Full Stack Engineer（2018/05 ～ 2019/06）
